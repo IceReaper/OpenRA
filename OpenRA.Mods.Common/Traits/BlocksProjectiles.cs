@@ -34,7 +34,7 @@ namespace OpenRA.Mods.Common.Traits
 	public class BlocksProjectiles : ConditionalTrait<BlocksProjectilesInfo>, IBlocksProjectiles
 	{
 		// Footprints never change: the occupied cells of a building type are worked out once.
-		static readonly ConditionalWeakTable<BuildingInfo, HashSet<CVec>> OccupiedOffsets = new();
+		static readonly ConditionalWeakTable<BuildingInfo, HashSet<CVec>> OccupiedOffsets = [];
 
 		public BlocksProjectiles(BlocksProjectilesInfo info)
 			: base(info) { }
@@ -53,8 +53,14 @@ namespace OpenRA.Mods.Common.Traits
 					.Any(Exts.IsTraitEnabled));
 		}
 
-		/// <param name="ignoredActor">The actor firing: a blocking building, like a defense tower, never blocks its own shots.</param>
+		// The ignored actor is the one firing: a blocking building, like a defense tower, never blocks its own shots.
 		public static bool AnyBlockingActorsBetween(World world, Player owner, WPos start, WPos end, WDist width, out WPos hit, Actor ignoredActor = null)
+		{
+			return AnyBlockingActorsBetween(world, owner, start, end, width, out hit, out _, ignoredActor);
+		}
+
+		public static bool AnyBlockingActorsBetween(
+			World world, Player owner, WPos start, WPos end, WDist width, out WPos hit, out Actor blocker, Actor ignoredActor = null)
 		{
 			foreach (var a in world.FindBlockingActorsOnLine(start, end, width))
 			{
@@ -62,10 +68,14 @@ namespace OpenRA.Mods.Common.Traits
 					continue;
 
 				if (BlocksLine(a, owner, start, end, out hit))
+				{
+					blocker = a;
 					return true;
+				}
 			}
 
 			hit = WPos.Zero;
+			blocker = null;
 			return false;
 		}
 

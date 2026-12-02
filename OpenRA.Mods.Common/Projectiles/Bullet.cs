@@ -160,6 +160,7 @@ namespace OpenRA.Mods.Common.Projectiles
 
 		[VerifySync]
 		protected WPos pos, lastPos, target, source;
+		protected Actor blocker;
 
 		int length;
 		int ticks, smokeTicks;
@@ -263,7 +264,8 @@ namespace OpenRA.Mods.Common.Projectiles
 		bool ShouldExplode(World world)
 		{
 			// Check for walls or other blocking obstacles
-			if (info.Blockable && BlocksProjectiles.AnyBlockingActorsBetween(world, Args.SourceActor.Owner, lastPos, pos, info.Width, out var blockedPos, Args.SourceActor))
+			if (info.Blockable &&
+				BlocksProjectiles.AnyBlockingActorsBetween(world, Args.SourceActor.Owner, lastPos, pos, info.Width, out var blockedPos, out blocker, Args.SourceActor))
 			{
 				pos = blockedPos;
 				return true;
@@ -371,6 +373,7 @@ namespace OpenRA.Mods.Common.Projectiles
 			{
 				ImpactOrientation = new WRot(WAngle.Zero, Util.GetVerticalAngle(lastPos, pos), Args.Facing),
 				ImpactPosition = pos,
+				Blocker = blocker,
 			};
 
 			Args.Weapon.Impact(Target.FromPos(pos), warheadArgs);

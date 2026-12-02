@@ -44,6 +44,9 @@ namespace OpenRA.GameRules
 		public Actor SourceActor;
 		public Target WeaponTarget;
 
+		// The actor which stopped the projectile, if any: it was hit, wherever the impact landed relative to it.
+		public Actor Blocker;
+
 		public WarheadArgs(ProjectileArgs args)
 		{
 			Weapon = args.Weapon;
@@ -62,6 +65,7 @@ namespace OpenRA.GameRules
 			Source = args.Source;
 			SourceActor = args.SourceActor;
 			WeaponTarget = args.WeaponTarget;
+			Blocker = args.Blocker;
 		}
 
 		// Default empty constructor for callers that want to initialize fields themselves

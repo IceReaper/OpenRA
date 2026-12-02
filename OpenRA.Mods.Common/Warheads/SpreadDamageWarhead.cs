@@ -59,7 +59,13 @@ namespace OpenRA.Mods.Common.Warheads
 			if (debugVis != null && debugVis.CombatGeometry)
 				firedBy.World.WorldActor.Trait<WarheadDebugOverlay>().AddImpact(pos, effectiveRange, DebugOverlayColor);
 
-			foreach (var victim in firedBy.World.FindActorsOnCircle(pos, effectiveRange[^1]))
+			var victims = firedBy.World.FindActorsOnCircle(pos, effectiveRange[^1]);
+
+			// The actor which stopped the projectile was hit, even where its HitShape does not cover all of what blocks.
+			if (args.Blocker != null && args.Blocker.IsInWorld && !args.Blocker.IsDead)
+				victims = victims.Where(victim => victim != args.Blocker).Prepend(args.Blocker);
+
+			foreach (var victim in victims)
 			{
 				if (!IsValidAgainst(victim, firedBy))
 					continue;
@@ -98,6 +104,9 @@ namespace OpenRA.Mods.Common.Warheads
 						falloffDistance = (victim.CenterPosition - pos).Length;
 						break;
 				}
+
+				if (victim == args.Blocker)
+					falloffDistance = 0;
 
 				// The range to target is more than the range the warhead covers, so GetDamageFalloff() is going to give us 0 and we're going to do 0 damage anyway, so bail early.
 				if (falloffDistance > effectiveRange[^1].Length)

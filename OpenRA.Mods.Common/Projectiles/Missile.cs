@@ -232,6 +232,7 @@ namespace OpenRA.Mods.Common.Projectiles
 
 		[VerifySync]
 		WPos pos;
+		Actor blocker;
 
 		WVec velocity;
 		int speed;
@@ -895,7 +896,8 @@ namespace OpenRA.Mods.Common.Projectiles
 
 			// Check for walls or other blocking obstacles
 			var shouldExplode = false;
-			if (info.Blockable && BlocksProjectiles.AnyBlockingActorsBetween(world, args.SourceActor.Owner, lastPos, pos, info.Width, out var blockedPos, args.SourceActor))
+			if (info.Blockable &&
+				BlocksProjectiles.AnyBlockingActorsBetween(world, args.SourceActor.Owner, lastPos, pos, info.Width, out var blockedPos, out blocker, args.SourceActor))
 			{
 				pos = blockedPos;
 				shouldExplode = true;
@@ -942,6 +944,7 @@ namespace OpenRA.Mods.Common.Projectiles
 			{
 				ImpactOrientation = new WRot(WAngle.Zero, WAngle.FromFacing(vFacing), WAngle.FromFacing(hFacing)),
 				ImpactPosition = pos,
+				Blocker = blocker,
 			};
 
 			args.Weapon.Impact(Target.FromPos(pos), warheadArgs);

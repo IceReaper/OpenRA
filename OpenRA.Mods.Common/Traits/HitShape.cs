@@ -37,7 +37,7 @@ namespace OpenRA.Mods.Common.Traits
 		public readonly BitSet<ArmorType> ArmorTypes = default;
 
 		[FieldLoader.LoadUsing(nameof(LoadShape))]
-		[Desc("Engine comes with support for `Circle`, `Capsule`, `Polygon` and `Rectangle`. Defaults to `Circle` when left empty.")]
+		[Desc("Engine comes with support for `Circle`, `Capsule`, `Polygon`, `Rectangle` and `Footprint`. Defaults to `Circle` when left empty.")]
 		public readonly IHitShape Type;
 
 		static object LoadShape(MiniYaml yaml)
@@ -64,6 +64,16 @@ namespace OpenRA.Mods.Common.Traits
 
 			ret.Initialize();
 			return ret;
+		}
+
+		public override void RulesetLoaded(Ruleset rules, ActorInfo ai)
+		{
+			base.RulesetLoaded(rules, ai);
+
+			// The footprint shape takes its cells from the building, which the shape itself does not know.
+			if (Type is FootprintShape footprint)
+				footprint.Initialize(ai.TraitInfoOrDefault<BuildingInfo>()
+					?? throw new YamlException($"Actor {ai.Name} has a Footprint hit shape, but is no building."));
 		}
 
 		public override object Create(ActorInitializer init) { return new HitShape(init.Self, this); }

@@ -278,7 +278,8 @@ namespace OpenRA
 				return res.ToArray();
 			}
 
-			return InvalidValueAction(value.Span, fieldType, fieldName);
+			// Like other arrays, an empty value is an empty array.
+			return Array.Empty<WVec>();
 		}
 
 		static object ParseWPos(string fieldName, Type fieldType, YamlValue value)

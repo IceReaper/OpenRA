@@ -74,14 +74,16 @@ namespace OpenRA.Mods.Common.Projectiles
 				target = Target.FromPos(args.PassiveTarget);
 
 			// Check for blocking actors
+			Actor blocker = null;
 			if (info.Blockable && BlocksProjectiles.AnyBlockingActorsBetween(
-				world, args.SourceActor.Owner, args.Source, target.CenterPosition, info.Width, out var blockedPos, args.SourceActor))
+				world, args.SourceActor.Owner, args.Source, target.CenterPosition, info.Width, out var blockedPos, out blocker, args.SourceActor))
 				target = Target.FromPos(blockedPos);
 
 			var warheadArgs = new WarheadArgs(args)
 			{
 				ImpactOrientation = new WRot(WAngle.Zero, Util.GetVerticalAngle(args.Source, target.CenterPosition), args.Facing),
 				ImpactPosition = target.CenterPosition,
+				Blocker = blocker,
 			};
 
 			args.Weapon.Impact(target, warheadArgs);
