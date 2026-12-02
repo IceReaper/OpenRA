@@ -9,7 +9,9 @@
  */
 #endregion
 
+using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
@@ -22,11 +24,18 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Determines what projectiles to block based on their allegiance to the wall owner.")]
 		public readonly PlayerRelationship ValidRelationships = PlayerRelationship.Ally | PlayerRelationship.Neutral | PlayerRelationship.Enemy;
 
+		[Desc("Only the fully occupied cells of the building footprint block, instead of the whole hit shape. ",
+			"Passable parts of a building, like a yard, let projectiles through.")]
+		public readonly bool OccupiedFootprintOnly = false;
+
 		public override object Create(ActorInitializer init) { return new BlocksProjectiles(this); }
 	}
 
 	public class BlocksProjectiles : ConditionalTrait<BlocksProjectilesInfo>, IBlocksProjectiles
 	{
+		// Footprints never change: the occupied cells of a building type are worked out once.
+		static readonly ConditionalWeakTable<BuildingInfo, HashSet<CVec>> OccupiedOffsets = new();
+
 		public BlocksProjectiles(BlocksProjectilesInfo info)
 			: base(info) { }
 
@@ -44,30 +53,74 @@ namespace OpenRA.Mods.Common.Traits
 					.Any(Exts.IsTraitEnabled));
 		}
 
-		public static bool AnyBlockingActorsBetween(World world, Player owner, WPos start, WPos end, WDist width, out WPos hit)
+		/// <param name="ignoredActor">The actor firing: a blocking building, like a defense tower, never blocks its own shots.</param>
+		public static bool AnyBlockingActorsBetween(World world, Player owner, WPos start, WPos end, WDist width, out WPos hit, Actor ignoredActor = null)
 		{
-			var actors = world.FindBlockingActorsOnLine(start, end, width);
-			var length = (end - start).Length;
-
-			foreach (var a in actors)
+			foreach (var a in world.FindBlockingActorsOnLine(start, end, width))
 			{
-				var blockers = a.TraitsImplementing<IBlocksProjectiles>()
-					.Where(Exts.IsTraitEnabled).Where(t => t.ValidRelationships.HasRelationship(a.Owner.RelationshipWith(owner)))
-					.ToList();
-
-				if (blockers.Count == 0)
+				if (a == ignoredActor)
 					continue;
 
-				var hitPos = start.MinimumPointLineProjection(end, a.CenterPosition);
-				var dat = world.Map.DistanceAboveTerrain(hitPos);
-				if ((hitPos - start).Length < length && blockers.Any(t => t.BlockingHeight > dat))
-				{
-					hit = hitPos;
+				if (BlocksLine(a, owner, start, end, out hit))
 					return true;
-				}
 			}
 
 			hit = WPos.Zero;
+			return false;
+		}
+
+		/// <summary>Whether a blocking actor found on the line between start and end stops a projectile of the owner.</summary>
+		public static bool BlocksLine(Actor blocker, Player owner, WPos start, WPos end, out WPos hit)
+		{
+			hit = WPos.Zero;
+
+			var blockers = blocker.TraitsImplementing<IBlocksProjectiles>()
+				.Where(Exts.IsTraitEnabled).Where(t => t.ValidRelationships.HasRelationship(blocker.Owner.RelationshipWith(owner)))
+				.ToList();
+
+			if (blockers.Count == 0)
+				return false;
+
+			var map = blocker.World.Map;
+			var length = (end - start).Length;
+			var building = blocker.Info.TraitInfoOrDefault<BuildingInfo>();
+
+			if (building != null && blockers.OfType<BlocksProjectiles>().Any(t => t.Info.OccupiedFootprintOnly))
+			{
+				var location = blocker.Trait<Building>().TopLeft;
+				var occupied = OccupiedOffsets.GetValue(building, info => info.FootprintTiles(CPos.Zero, FootprintCellType.Occupied)
+					.Concat(info.FootprintTiles(CPos.Zero, FootprintCellType.OccupiedUntargetable))
+					.Select(cell => cell - CPos.Zero)
+					.ToHashSet());
+
+				// Walk the line in steps well below a cell, so no occupied cell is skipped.
+				for (var travelled = 0; travelled < length; travelled += 128)
+				{
+					var pos = start + (end - start) * travelled / length;
+
+					if (!occupied.Contains(map.CellContaining(pos) - location))
+						continue;
+
+					var height = map.DistanceAboveTerrain(pos);
+
+					if (!blockers.Any(t => t.BlockingHeight > height))
+						continue;
+
+					hit = pos;
+					return true;
+				}
+
+				return false;
+			}
+
+			var hitPos = start.MinimumPointLineProjection(end, blocker.CenterPosition);
+			var dat = map.DistanceAboveTerrain(hitPos);
+			if ((hitPos - start).Length < length && blockers.Any(t => t.BlockingHeight > dat))
+			{
+				hit = hitPos;
+				return true;
+			}
+
 			return false;
 		}
 	}

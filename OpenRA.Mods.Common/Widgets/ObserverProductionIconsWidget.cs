@@ -38,6 +38,9 @@ namespace OpenRA.Mods.Common.Widgets
 		public string ClockSequence = "idle";
 		public string ClockPalette = "chrome";
 
+		[Desc("Leaves out buildings, for mods where they are seen growing in the world anyway.")]
+		public bool HideBuildings = false;
+
 		public ProductionIcon TooltipIcon { get; private set; }
 		public Func<ProductionIcon> GetTooltipIcon;
 
@@ -110,8 +113,10 @@ namespace OpenRA.Mods.Common.Widgets
 				if (!clocks.ContainsKey(queue))
 					clocks.Add(queue, new Animation(world, ClockAnimation));
 
+			// A parallel queue builds all its items at once: show every one in progress, not just the one which
+			// happens to come first, which changes all the time and makes the icon flicker.
 			var currentItemsByItem = queues
-					.Select(q => q.CurrentItem())
+					.SelectMany(q => q is ParallelProductionQueue ? q.AllQueued().Where(pi => pi.Started) : [q.CurrentItem()])
 					.Where(pi => pi != null)
 					.GroupBy(pr => pr.Item)
 					.OrderBy(g => g.First().Queue.Info.DisplayOrder)
@@ -133,7 +138,7 @@ namespace OpenRA.Mods.Common.Widgets
 
 				var faction = queue.Actor.Owner.Faction.InternalName;
 				var actor = queue.AllItems().FirstOrDefault(a => a.Name == current.Item);
-				if (actor == null)
+				if (actor == null || (HideBuildings && actor.HasTraitInfo<BuildingInfo>()))
 					continue;
 
 				var rsi = actor.TraitInfo<RenderSpritesInfo>();

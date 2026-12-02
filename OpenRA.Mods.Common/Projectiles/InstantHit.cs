@@ -75,7 +75,7 @@ namespace OpenRA.Mods.Common.Projectiles
 
 			// Check for blocking actors
 			if (info.Blockable && BlocksProjectiles.AnyBlockingActorsBetween(
-				world, args.SourceActor.Owner, args.Source, target.CenterPosition, info.Width, out var blockedPos))
+				world, args.SourceActor.Owner, args.Source, target.CenterPosition, info.Width, out var blockedPos, args.SourceActor))
 				target = Target.FromPos(blockedPos);
 
 			var warheadArgs = new WarheadArgs(args)
