@@ -28,6 +28,7 @@ namespace OpenRA.Graphics
 		readonly SequenceSet sequences;
 		readonly Func<WAngle> facingFunc;
 		readonly Func<bool> paused;
+		readonly int timestep;
 
 		int frame;
 		bool backwards;
@@ -48,6 +49,7 @@ namespace OpenRA.Graphics
 		{
 			map = world.Map;
 			sequences = world.Map.Sequences;
+			timestep = world.DefaultTimestep;
 			Name = name.ToLowerInvariant();
 			this.facingFunc = facingFunc;
 			this.paused = paused;
@@ -217,7 +219,7 @@ namespace OpenRA.Graphics
 		public void Tick()
 		{
 			if (paused == null || !paused())
-				Tick(40); // tick one frame
+				Tick(timestep);
 		}
 
 		public void Tick(int t)

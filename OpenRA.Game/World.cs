@@ -43,6 +43,9 @@ namespace OpenRA
 
 		public readonly int Timestep;
 
+		/// <summary>The tick length of the mod's default game speed, which durations given in milliseconds refer to.</summary>
+		public readonly int DefaultTimestep;
+
 		public int ReplayTimestep;
 
 		internal readonly OrderManager OrderManager;
@@ -195,6 +198,7 @@ namespace OpenRA
 			var gameSpeedName = orderManager.LobbyInfo.GlobalSettings.OptionOrDefault("gamespeed", gameSpeeds.DefaultSpeed);
 			GameSpeed = gameSpeeds.Speeds[gameSpeedName];
 			Timestep = ReplayTimestep = GameSpeed.Timestep;
+			DefaultTimestep = gameSpeeds.Speeds[gameSpeeds.DefaultSpeed].Timestep;
 
 			SharedRandom = new MersenneTwister(orderManager.LobbyInfo.GlobalSettings.RandomSeed);
 			LocalRandom = new MersenneTwister();
