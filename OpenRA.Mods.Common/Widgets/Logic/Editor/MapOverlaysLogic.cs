@@ -11,6 +11,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenRA.Graphics;
 using OpenRA.Mods.Common.Lint;
 using OpenRA.Mods.Common.Traits;
@@ -33,6 +34,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 		readonly TerrainGeometryOverlay terrainGeometryTrait;
 		readonly BuildableTerrainOverlay buildableTerrainTrait;
 		readonly MarkerLayerOverlay markerLayerTrait;
+		readonly IMapEditorOverlay[] modOverlays;
 
 		[ObjectCreator.UseCtor]
 		public MapOverlaysLogic(Widget widget, World world, ModData modData, WorldRenderer worldRenderer, Dictionary<string, MiniYaml> logicArgs)
@@ -40,6 +42,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			terrainGeometryTrait = world.WorldActor.Trait<TerrainGeometryOverlay>();
 			buildableTerrainTrait = world.WorldActor.Trait<BuildableTerrainOverlay>();
 			markerLayerTrait = world.WorldActor.Trait<MarkerLayerOverlay>();
+			modOverlays = world.WorldActor.TraitsImplementing<IMapEditorOverlay>().ToArray();
 
 			var toggleGridKey = new HotkeyReference();
 			if (logicArgs.TryGetValue("ToggleGridOverlayKey", out var yaml))
@@ -121,6 +124,17 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 					category.OnClick = () => markerLayerTrait.Enabled ^= true;
 				}
 
+				categoriesPanel.AddChild(category);
+			}
+
+			foreach (var overlay in modOverlays)
+			{
+				var category = categoryTemplate.Clone();
+				var label = FluentProvider.GetMessage(overlay.Label);
+				category.GetText = () => label;
+				category.IsVisible = () => true;
+				category.IsChecked = () => overlay.Enabled;
+				category.OnClick = () => overlay.Enabled ^= true;
 				categoriesPanel.AddChild(category);
 			}
 

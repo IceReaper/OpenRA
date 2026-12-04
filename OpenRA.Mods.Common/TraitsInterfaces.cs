@@ -747,6 +747,14 @@ namespace OpenRA.Mods.Common.Traits
 		void RemovedFromEditor(EditorActorPreview preview, World editorWorld, object data);
 	}
 
+	/// <summary>A world overlay listed with the built-in ones in the map editor's overlay dropdown.</summary>
+	public interface IMapEditorOverlay
+	{
+		/// <summary>Fluent key of the checkbox label.</summary>
+		string Label { get; }
+		bool Enabled { get; set; }
+	}
+
 	[RequireExplicitImplementation]
 	public interface IPreventMapSpawn
 	{
