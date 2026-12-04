@@ -303,9 +303,10 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			var resourceLayer = world.WorldActor.TraitOrDefault<IResourceLayer>();
 
 			// Hack, hack, hack.
-			var resourceTypesByIndex = (resourceLayer.Info as EditorResourceLayerInfo).ResourceTypes.ToDictionary(
+			// Mods without a resource layer get no resources from the generated map.
+			var resourceTypesByIndex = (resourceLayer?.Info as EditorResourceLayerInfo)?.ResourceTypes.ToDictionary(
 				kv => kv.Value.ResourceIndex,
-				kv => kv.Key);
+				kv => kv.Key) ?? new Dictionary<byte, string>();
 
 			var tiles = new Dictionary<CPos, BlitTile>();
 			foreach (var uv in generatedMap.AllCells.MapCoords)
