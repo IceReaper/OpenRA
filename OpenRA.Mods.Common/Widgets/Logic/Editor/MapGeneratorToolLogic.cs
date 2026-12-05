@@ -306,7 +306,7 @@ namespace OpenRA.Mods.Common.Widgets.Logic
 			// Mods without a resource layer get no resources from the generated map.
 			var resourceTypesByIndex = (resourceLayer?.Info as EditorResourceLayerInfo)?.ResourceTypes.ToDictionary(
 				kv => kv.Value.ResourceIndex,
-				kv => kv.Key) ?? new Dictionary<byte, string>();
+				kv => kv.Key) ?? [];
 
 			var tiles = new Dictionary<CPos, BlitTile>();
 			foreach (var uv in generatedMap.AllCells.MapCoords)
