@@ -24,7 +24,9 @@ namespace OpenRA.Graphics
 	{
 		public readonly Dictionary<SheetType, SheetBuilder> SheetBuilders;
 		readonly ISpriteLoader[] loaders;
-		readonly IReadOnlyFileSystem fileSystem;
+
+		/// <summary>The files the sprites load from: a map's sequences also see the map's own files.</summary>
+		public IReadOnlyFileSystem FileSystem { get; }
 
 		readonly Dictionary<
 			int,
@@ -46,7 +48,7 @@ namespace OpenRA.Graphics
 				{ SheetType.BGRA, new SheetBuilder(SheetType.BGRA, bgraSheetSize, bgraSheetMargin) }
 			};
 
-			this.fileSystem = fileSystem;
+			FileSystem = fileSystem;
 			this.loaders = loaders;
 		}
 
@@ -76,7 +78,7 @@ namespace OpenRA.Graphics
 
 		public ISpriteFrame[] LoadFramesUncached(string filename)
 		{
-			return GetFrames(fileSystem, filename, loaders);
+			return GetFrames(FileSystem, filename, loaders);
 		}
 
 		public void LoadReservations(ModData modData)
@@ -91,7 +93,7 @@ namespace OpenRA.Graphics
 			foreach (var (filename, tokens) in reservationsByFilename)
 			{
 				modData.LoadScreen?.Display();
-				var loadedFrames = GetFrames(fileSystem, filename, loaders);
+				var loadedFrames = GetFrames(FileSystem, filename, loaders);
 				foreach (var token in tokens)
 				{
 					if (spriteReservations.TryGetValue(token, out var rs))
