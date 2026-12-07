@@ -31,6 +31,9 @@ namespace OpenRA.Mods.Common.Activities
 		bool useLastVisibleTarget;
 		readonly RingBuffer<WPos> previousPositions = new(5);
 
+		// Flying to a landing spot: descend to Aircraft.LandingApproachAltitude near it.
+		public bool LandingApproach { get; init; }
+
 		public Fly(Actor self, in Target t, WDist nearEnough, WPos? initialTargetPosition = null, Color? targetLineColor = null)
 			: this(self, t, initialTargetPosition, targetLineColor)
 		{
@@ -114,6 +117,14 @@ namespace OpenRA.Mods.Common.Activities
 			return true;
 		}
 
+		// An aircraft which cannot hover lands when it becomes idle, so a last flight already descends for the landing,
+		// even while it is still climbing.
+		bool LandsAfterwards(Actor self)
+		{
+			return aircraft.Info.VTOL && !aircraft.Info.CanHover && aircraft.Info.IdleBehavior == IdleBehaviorType.Land
+				&& self.CurrentActivity == this && NextActivity == null;
+		}
+
 		public override bool Tick(Actor self)
 		{
 			// Refuse to take off if it would land immediately again.
@@ -168,6 +179,12 @@ namespace OpenRA.Mods.Common.Activities
 			var checkTarget = useLastVisibleTarget ? lastVisibleTarget : target;
 			var pos = self.CenterPosition;
 			var delta = checkTarget.CenterPosition - pos;
+			var altitude = aircraft.Info.CruiseAltitude;
+			var approach = aircraft.Info.LandingApproachRange;
+			if ((LandingApproach || LandsAfterwards(self))
+				&& aircraft.Info.LandingApproachAltitude.Length >= 0
+				&& delta.HorizontalLengthSquared <= approach.LengthSquared)
+				altitude = aircraft.Info.LandingApproachAltitude;
 
 			// Inside the target annulus, so we're done
 			var insideMaxRange = maxRange.Length > 0 && checkTarget.IsInRange(pos, maxRange);
@@ -224,10 +241,11 @@ namespace OpenRA.Mods.Common.Activities
 						FlyTick(self, aircraft, desiredFacing, dat, deltaMove);
 					}
 
-					// Move to CruiseAltitude, if not already there
-					if (dat != aircraft.Info.CruiseAltitude)
+					// Move to the flight altitude, if not already there. Aircraft which cannot hover change altitude in flight
+					// only: they stop above the target, and whatever comes next continues from there.
+					if (dat != altitude && aircraft.Info.CanHover)
 					{
-						VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, aircraft.Info.CruiseAltitude);
+						VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, altitude);
 						return false;
 					}
 				}
@@ -256,7 +274,7 @@ namespace OpenRA.Mods.Common.Activities
 			}
 
 			previousPositions.Add(self.CenterPosition);
-			FlyTick(self, aircraft, desiredFacing, aircraft.Info.CruiseAltitude, WVec.Zero);
+			FlyTick(self, aircraft, desiredFacing, altitude, WVec.Zero);
 
 			return false;
 		}

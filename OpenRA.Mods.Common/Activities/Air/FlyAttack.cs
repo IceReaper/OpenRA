@@ -23,6 +23,7 @@ namespace OpenRA.Mods.Common.Activities
 		readonly Aircraft aircraft;
 		readonly AttackAircraft attackAircraft;
 		readonly Rearmable rearmable;
+		readonly IResupplyAircraft resupply;
 		readonly AttackSource source;
 		readonly bool forceAttack;
 		readonly Color? targetLineColor;
@@ -48,6 +49,7 @@ namespace OpenRA.Mods.Common.Activities
 			aircraft = self.Trait<Aircraft>();
 			attackAircraft = self.Trait<AttackAircraft>();
 			rearmable = self.TraitOrDefault<Rearmable>();
+			resupply = self.TraitOrDefault<IResupplyAircraft>();
 
 			strafeDistance = attackAircraft.Info.StrafeRunLength;
 
@@ -128,7 +130,8 @@ namespace OpenRA.Mods.Common.Activities
 
 			// If all valid weapons have depleted their ammo and Rearmable trait exists, return to RearmActor to reload
 			// and resume the activity after reloading if AbortOnResupply is set to 'false'
-			if (rearmable != null && !useLastVisibleTarget && attackAircraft.Armaments.All(x => x.IsTraitPaused || !x.Weapon.IsValidAgainst(target, self.World, self)))
+			if ((rearmable != null || resupply != null) && !useLastVisibleTarget
+				&& attackAircraft.Armaments.All(x => x.IsTraitPaused || !x.Weapon.IsValidAgainst(target, self.World, self)))
 			{
 				// Attack moves never resupply
 				if (source == AttackSource.AttackMove)
@@ -138,10 +141,10 @@ namespace OpenRA.Mods.Common.Activities
 				{
 					// AbortOnResupply cancels the current activity (after resupplying) plus any queued activities
 					NextActivity?.Cancel(self);
-					Queue(new ReturnToBase(self));
+					Queue(resupply?.ResupplyActivity(self) ?? new ReturnToBase(self));
 				}
 				else
-					QueueChild(new ReturnToBase(self));
+					QueueChild(resupply?.ResupplyActivity(self) ?? new ReturnToBase(self));
 
 				returnToBase = true;
 				return attackAircraft.Info.AbortOnResupply;

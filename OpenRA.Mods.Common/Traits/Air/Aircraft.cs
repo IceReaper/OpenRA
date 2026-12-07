@@ -122,6 +122,21 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Does this VTOL actor need to turn before landing (on terrain)?")]
 		public readonly bool TurnToLand = false;
 
+		[Desc("Facings this VTOL actor may land with (on terrain): it turns to the nearest one before descending.",
+			"Takes precedence over TurnToLand.")]
+		public readonly WAngle[] LandingFacings = [];
+
+		[Desc("Altitude up to which a VTOL actor takes off vertically. Above it, it flies on and climbs to CruiseAltitude",
+			"at MaximumPitch. Negative means CruiseAltitude.")]
+		public readonly WDist TakeOffAltitude = new(-1);
+
+		[Desc("Altitude a VTOL actor descends to in flight when it gets within LandingApproachRange of its landing spot,",
+			"before it descends vertically. Negative means CruiseAltitude.")]
+		public readonly WDist LandingApproachAltitude = new(-1);
+
+		[Desc("Distance to the landing spot at which a VTOL actor starts to descend to LandingApproachAltitude.")]
+		public readonly WDist LandingApproachRange = WDist.FromCells(4);
+
 		[Desc("Does this actor automatically take off after resupplying?")]
 		public readonly bool TakeOffOnResupply = false;
 
@@ -182,6 +197,8 @@ namespace OpenRA.Mods.Common.Traits
 		public readonly string EnterBlockedCursor = "enter-blocked";
 
 		public WAngle GetInitialFacing() { return InitialFacing; }
+
+		public WDist VerticalTakeOffAltitude => TakeOffAltitude.Length < 0 ? CruiseAltitude : TakeOffAltitude;
 		public WDist GetCruiseAltitude() { return CruiseAltitude; }
 		public Color GetTargetLineColor() { return TargetLineColor; }
 

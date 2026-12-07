@@ -23,8 +23,15 @@ namespace OpenRA.Mods.Common.Activities
 			aircraft = self.Trait<Aircraft>();
 		}
 
+		// Aircraft which cannot hover take off vertically only from the ground. In the air, like after an aborted
+		// landing, they climb in flight.
+		bool verticalTakeOff;
+
 		protected override void OnFirstRun(Actor self)
 		{
+			verticalTakeOff = aircraft.Info.VTOL
+				&& (aircraft.Info.CanHover || self.World.Map.DistanceAboveTerrain(aircraft.CenterPosition).Length <= aircraft.Info.MinAirborneAltitude);
+
 			if (aircraft.ForceLanding)
 				return;
 
@@ -56,10 +63,16 @@ namespace OpenRA.Mods.Common.Activities
 			var dat = self.World.Map.DistanceAboveTerrain(aircraft.CenterPosition);
 			if (dat < aircraft.Info.CruiseAltitude)
 			{
-				// If we're a VTOL, rise before flying forward
-				if (aircraft.Info.VTOL)
+				// If we're a VTOL, rise before flying forward. The rest of the climb happens in flight.
+				if (aircraft.Info.VTOL && !verticalTakeOff)
+					return true;
+
+				if (verticalTakeOff)
 				{
-					Fly.VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, aircraft.Info.CruiseAltitude);
+					if (dat >= aircraft.Info.VerticalTakeOffAltitude)
+						return true;
+
+					Fly.VerticalTakeOffOrLandTick(self, aircraft, aircraft.Facing, aircraft.Info.VerticalTakeOffAltitude);
 					return false;
 				}
 

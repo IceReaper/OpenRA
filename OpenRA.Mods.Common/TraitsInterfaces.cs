@@ -138,6 +138,9 @@ namespace OpenRA.Mods.Common.Traits
 
 	[RequireExplicitImplementation]
 	public interface INotifyTakeOff { void TakeOff(Actor self); }
+
+	[Desc("Lets an aircraft out of ammo resupply without a Rearmable, e.g. by landing somewhere to reload.")]
+	public interface IResupplyAircraft { Activity ResupplyActivity(Actor self); }
 	[RequireExplicitImplementation]
 	public interface INotifyLanding { void Landing(Actor self); }
 
@@ -457,6 +460,7 @@ namespace OpenRA.Mods.Common.Traits
 
 	[RequireExplicitImplementation]
 	public interface IReloadAmmoModifier { int GetReloadAmmoModifier(); }
+
 
 	[RequireExplicitImplementation]
 	public interface IInaccuracyModifier { int GetInaccuracyModifier(); }

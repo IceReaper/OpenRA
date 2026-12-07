@@ -120,9 +120,16 @@ namespace OpenRA.Mods.Common.Activities
 			{
 				var newLocation = aircraft.FindLandingLocation(landingCell, landRange);
 
-				// Cannot land so fly towards the last target location instead.
+				// Cannot land so fly towards the last target location instead. An aircraft which cannot hover and is there
+				// already circles until a cell frees up: flying to where it is would leave it standing in the air.
 				if (!newLocation.HasValue)
 				{
+					if (!aircraft.Info.CanHover && (pos - targetPosition).HorizontalLengthSquared <= landRange.LengthSquared)
+					{
+						QueueChild(new FlyIdle(self, 25));
+						return false;
+					}
+
 					QueueChild(aircraft.MoveTo(landingCell, 0));
 					return true;
 				}
@@ -144,13 +151,24 @@ namespace OpenRA.Mods.Common.Activities
 			{
 				if ((pos - targetPosition).HorizontalLengthSquared != 0)
 				{
-					QueueChild(new Fly(self, Target.FromPos(targetPosition)));
+					QueueChild(new Fly(self, Target.FromPos(targetPosition)) { LandingApproach = true });
 					return false;
 				}
 
-				if (desiredFacing.HasValue && desiredFacing.Value != aircraft.Facing)
+				var landingFacing = desiredFacing;
+				if (aircraft.Info.LandingFacings.Length > 0 && target.Type == TargetType.Terrain)
 				{
-					QueueChild(new Turn(self, desiredFacing.Value));
+					// The nearest of the allowed facings, turning either way.
+					landingFacing = aircraft.Info.LandingFacings.MinBy(f =>
+					{
+						var turn = (f - aircraft.Facing).Angle;
+						return Math.Min(turn, 1024 - turn);
+					});
+				}
+
+				if (landingFacing.HasValue && landingFacing.Value != aircraft.Facing)
+				{
+					QueueChild(new Turn(self, landingFacing.Value));
 					return false;
 				}
 			}
