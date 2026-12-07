@@ -139,6 +139,13 @@ namespace OpenRA.Mods.Common.Activities
 			}
 		}
 
+		// The path led from the old position.
+		protected override void OnTeleported(Actor self)
+		{
+			if (State == ActivityState.Active)
+				OnFirstRun(self);
+		}
+
 		public override bool Tick(Actor self)
 		{
 			mobile.TurnToMove = false;
@@ -408,6 +415,9 @@ namespace OpenRA.Mods.Common.Activities
 
 		abstract class MovePart : Activity
 		{
+			// A move into the next cell is bound to the cell it started from.
+			protected override bool EndsWhenTeleported => true;
+
 			protected readonly Move Move;
 			protected readonly WPos From, To;
 			protected readonly WAngle FromFacing, ToFacing;

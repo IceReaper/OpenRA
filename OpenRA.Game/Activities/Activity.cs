@@ -195,6 +195,30 @@ namespace OpenRA.Activities
 			OnActorDispose(self);
 		}
 
+		/// <summary>
+		/// Whether the activity ends at once when the actor is moved away by force, like a move between two cells which
+		/// would otherwise carry on from the old cell.
+		/// </summary>
+		protected virtual bool EndsWhenTeleported => false;
+
+		/// <summary>
+		/// Runs when the actor was moved away by force and its activities carry on from the new position: re-plan here.
+		/// </summary>
+		protected virtual void OnTeleported(Actor self) { }
+
+		internal void OnTeleportedOuter(Actor self)
+		{
+			ChildActivity?.OnTeleportedOuter(self);
+
+			for (var child = ChildActivity; child != null && child.EndsWhenTeleported; child = child.NextActivity)
+			{
+				child.OnActorDisposeOuter(self);
+				child.State = ActivityState.Done;
+			}
+
+			OnTeleported(self);
+		}
+
 		public virtual void Cancel(Actor self, bool keepQueue = false)
 		{
 			if (!keepQueue)

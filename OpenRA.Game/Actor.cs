@@ -372,6 +372,16 @@ namespace OpenRA
 			CurrentActivity?.Cancel(this);
 		}
 
+		/// <summary>
+		/// The actor was moved away by force. Its activities carry on from the new position, except those bound to the
+		/// old one, like a move between two cells, which count as done.
+		/// </summary>
+		public void Teleported()
+		{
+			CurrentActivity?.OnTeleportedOuter(this);
+			CurrentActivity = Activity.SkipDoneActivities(CurrentActivity);
+		}
+
 		public override int GetHashCode()
 		{
 			return (int)ActorID;
