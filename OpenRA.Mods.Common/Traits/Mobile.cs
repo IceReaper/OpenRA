@@ -657,7 +657,7 @@ namespace OpenRA.Mods.Common.Traits
 			return new ReturnToCellActivity(self);
 		}
 
-		public class ReturnToCellActivity : Activity
+		public class ReturnToCellActivity : Activity, IActivityInterface
 		{
 			readonly Mobile mobile;
 			readonly bool recalculateSubCell;
