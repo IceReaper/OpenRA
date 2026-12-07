@@ -136,6 +136,10 @@ namespace OpenRA.Mods.Common.Lint
 					var values = LintExts.GetFieldValues(traitInfo, field);
 					foreach (var value in values)
 					{
+						// An optional palette which is not defined.
+						if (string.IsNullOrEmpty(value))
+							continue;
+
 						if (paletteDefinition.IsPlayerPalette)
 						{
 							if (playerPalettes.Contains(value))
