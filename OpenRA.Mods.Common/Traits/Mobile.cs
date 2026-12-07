@@ -33,6 +33,9 @@ namespace OpenRA.Mods.Common.Traits
 
 		public readonly WAngle InitialFacing = WAngle.Zero;
 
+		[Desc("Stay at the factory exit instead of following the factory's rally point.")]
+		public readonly bool IgnoresRallyPoint = false;
+
 		[Desc("Speed at which the actor turns.")]
 		public readonly WAngle TurnSpeed = new(512);
 
@@ -302,7 +305,7 @@ namespace OpenRA.Mods.Common.Traits
 			}
 
 			creationActivityDelay = init.GetValue<CreationActivityDelayInit, int>(0);
-			creationRallypoint = init.GetOrDefault<RallyPointInit>()?.Value;
+			creationRallypoint = Info.IgnoresRallyPoint ? null : init.GetOrDefault<RallyPointInit>()?.Value;
 		}
 
 		protected override void Created(Actor self)
