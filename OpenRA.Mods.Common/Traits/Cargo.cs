@@ -117,6 +117,8 @@ namespace OpenRA.Mods.Common.Traits
 		enum State { Free, Locked }
 		State state = State.Free;
 
+		ICargoCapacityModifier[] capacityModifiers = [];
+
 		public Cargo(ActorInitializer init, CargoInfo info)
 			: base(info)
 		{
@@ -161,6 +163,7 @@ namespace OpenRA.Mods.Common.Traits
 		protected override void Created(Actor self)
 		{
 			base.Created(self);
+			capacityModifiers = self.TraitsImplementing<ICargoCapacityModifier>().ToArray();
 			aircraft = self.TraitOrDefault<Aircraft>();
 
 			if (cargo.Count > 0)
@@ -333,7 +336,9 @@ namespace OpenRA.Mods.Common.Traits
 			return Info.UnloadVoice;
 		}
 
-		public bool HasSpace(int weight) { return totalWeight + reservedWeight + weight <= Info.MaxWeight; }
+		public int MaxWeight => Util.ApplyPercentageModifiers(Info.MaxWeight, capacityModifiers.Select(m => m.GetCargoCapacityModifier()));
+
+		public bool HasSpace(int weight) { return totalWeight + reservedWeight + weight <= MaxWeight; }
 		public bool IsEmpty() { return cargo.Count == 0; }
 
 		public Actor Peek() { return cargo[^1]; }

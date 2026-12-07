@@ -461,6 +461,8 @@ namespace OpenRA.Mods.Common.Traits
 	[RequireExplicitImplementation]
 	public interface IReloadAmmoModifier { int GetReloadAmmoModifier(); }
 
+	[RequireExplicitImplementation]
+	public interface ICargoCapacityModifier { int GetCargoCapacityModifier(); }
 
 	[RequireExplicitImplementation]
 	public interface IInaccuracyModifier { int GetInaccuracyModifier(); }
