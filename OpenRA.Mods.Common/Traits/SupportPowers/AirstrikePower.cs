@@ -37,6 +37,9 @@ namespace OpenRA.Mods.Common.Traits
 		[Desc("Additional distance from the map edge to spawn the aircraft.")]
 		public readonly WDist Cordon = new(5120);
 
+		[Desc("After the attack, the aircraft turn back and leave the map where they came from instead of flying on.")]
+		public readonly bool ReturnToStart = false;
+
 		[ActorReference]
 		[Desc("Actor to spawn when the aircraft start attacking.")]
 		public readonly string CameraActor = null;
@@ -176,7 +179,7 @@ namespace OpenRA.Mods.Common.Traits
 					w.Add(a);
 
 					a.QueueActivity(new Fly(a, Target.FromPos(target + spawnOffset)));
-					a.QueueActivity(new Fly(a, Target.FromPos(finishEdge + spawnOffset)));
+					a.QueueActivity(new Fly(a, Target.FromPos((info.ReturnToStart ? startEdge : finishEdge) + spawnOffset)));
 					a.QueueActivity(new RemoveSelf());
 					distanceTestActor = a;
 				}
