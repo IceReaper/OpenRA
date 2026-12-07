@@ -31,6 +31,12 @@ namespace OpenRA
 		[Desc("Automatically start playing the given map.")]
 		public string Map;
 
+		[Desc("With Map: fill every playable slot with a bot of this type and spectate, as an AI test.")]
+		public string Bots;
+
+		[Desc("With Map: the game speed to play at.")]
+		public string GameSpeed = "default";
+
 		public LaunchArguments(Arguments args)
 		{
 			if (args == null)

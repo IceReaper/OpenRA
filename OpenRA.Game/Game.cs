@@ -999,17 +999,23 @@ namespace OpenRA
 			benchmark = new Benchmark(prefix);
 		}
 
-		public static void LoadMap(string launchMap)
+		public static void LoadMap(string launchMap, string bots = null, string gameSpeed = "default")
 		{
-			var orders = new List<Order>
-			{
-				Order.Command("option gamespeed default"),
-				Order.Command($"state {Session.ClientState.Ready}")
-			};
-
 			var map = ModData.MapCache.SingleOrDefault(m => m.Uid == launchMap || Path.GetFileName(m.Path) == launchMap);
 			if (map == null)
 				throw new ArgumentException($"Could not find map '{launchMap}'.");
+
+			var orders = new List<Order> { Order.Command($"option gamespeed {gameSpeed}") };
+
+			if (!string.IsNullOrEmpty(bots))
+			{
+				// The host is the only client and takes the first slot: it leaves it before the bots take all.
+				orders.Add(Order.Command("spectate"));
+				foreach (var slot in map.Players.Players.Values.Where(p => p.Playable))
+					orders.Add(Order.Command($"slot_bot {slot.Name} 0 {bots}"));
+			}
+
+			orders.Add(Order.Command($"state {Session.ClientState.Ready}"));
 
 			CreateAndStartLocalServer(map.Uid, orders);
 		}
