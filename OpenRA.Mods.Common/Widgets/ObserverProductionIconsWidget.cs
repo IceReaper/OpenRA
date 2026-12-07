@@ -82,6 +82,7 @@ namespace OpenRA.Mods.Common.Widgets
 			ClockAnimation = other.ClockAnimation;
 			ClockSequence = other.ClockSequence;
 			ClockPalette = other.ClockPalette;
+			HideBuildings = other.HideBuildings;
 
 			TooltipIcon = other.TooltipIcon;
 			GetTooltipIcon = () => TooltipIcon;
