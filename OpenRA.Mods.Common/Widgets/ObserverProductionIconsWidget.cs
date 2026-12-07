@@ -129,6 +129,10 @@ namespace OpenRA.Mods.Common.Widgets
 					.GroupBy(pr => pr.Item)
 					.OrderBy(g => g.First().Queue.Info.DisplayOrder)
 					.ThenBy(g => g.First().BuildPaletteOrder)
+
+					// Equal palette orders keep the order the palette shows them in, not the one the queues happen to
+					// list them in, which changes whenever an item starts or finishes.
+					.ThenBy(g => g.First().Queue.AllItems().Select(a => a.Name).ToList().IndexOf(g.Key))
 					.ToList();
 
 			Game.Renderer.EnableAntialiasingFilter();
