@@ -41,6 +41,11 @@ namespace OpenRA.Mods.Common.Widgets
 		[Desc("Leaves out buildings, for mods where they are seen growing in the world anyway.")]
 		public bool HideBuildings = false;
 
+		[Desc("Shades the time left over the icon, shrinking from top to bottom, instead of the clock.")]
+		public bool ProgressShade = false;
+
+		public Color ProgressShadeColor = Color.FromArgb(160, 0, 0, 0);
+
 		public ProductionIcon TooltipIcon { get; private set; }
 		public Func<ProductionIcon> GetTooltipIcon;
 
@@ -83,6 +88,8 @@ namespace OpenRA.Mods.Common.Widgets
 			ClockSequence = other.ClockSequence;
 			ClockPalette = other.ClockPalette;
 			HideBuildings = other.HideBuildings;
+			ProgressShade = other.ProgressShade;
+			ProgressShadeColor = other.ProgressShadeColor;
 
 			TooltipIcon = other.TooltipIcon;
 			GetTooltipIcon = () => TooltipIcon;
@@ -172,12 +179,20 @@ namespace OpenRA.Mods.Common.Widgets
 					WidgetUtils.DrawSpriteCentered(pio.Sprite, worldRenderer.Palette(pio.Palette),
 						centerPosition + pio.Offset(iconSize), 0.5f);
 
-				var clock = clocks[queue];
-				clock.PlayFetchIndex(ClockSequence, () => current.TotalTime == 0 ? 0 :
-					(current.TotalTime - current.RemainingTime) * (clock.CurrentSequence.Length - 1) / current.TotalTime);
+				if (ProgressShade)
+				{
+					var done = current.TotalTime == 0 ? 0 : (current.TotalTime - current.RemainingTime) * rect.Height / current.TotalTime;
+					WidgetUtils.FillRectWithColor(new Rectangle(rect.X, rect.Y + done, rect.Width, rect.Height - done), ProgressShadeColor);
+				}
+				else
+				{
+					var clock = clocks[queue];
+					clock.PlayFetchIndex(ClockSequence, () => current.TotalTime == 0 ? 0 :
+						(current.TotalTime - current.RemainingTime) * (clock.CurrentSequence.Length - 1) / current.TotalTime);
 
-				clock.Tick();
-				WidgetUtils.DrawSpriteCentered(clock.Image, worldRenderer.Palette(ClockPalette), centerPosition, 0.5f);
+					clock.Tick();
+					WidgetUtils.DrawSpriteCentered(clock.Image, worldRenderer.Palette(ClockPalette), centerPosition, 0.5f);
+				}
 
 				queueCol++;
 			}
