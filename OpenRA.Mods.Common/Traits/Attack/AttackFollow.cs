@@ -128,23 +128,19 @@ namespace OpenRA.Mods.Common.Traits
 			if (mobile != null && !mobile.CanInteractWithGroundLayer(self))
 				return;
 
-			if (RequestedTarget.IsValidFor(self))
-			{
-				IsAiming = CanAimAtTarget(self, RequestedTarget, requestedForceAttack);
-				if (IsAiming)
-					DoAttack(self, RequestedTarget);
-			}
+			IsAiming = RequestedTarget.IsValidFor(self) && CanAimAtTarget(self, RequestedTarget, requestedForceAttack);
+			if (IsAiming)
+				DoAttack(self, RequestedTarget);
 			else
 			{
-				IsAiming = false;
-
+				// Until the requested target is in range, other targets in range are fired at.
 				if (OpportunityTarget.IsValidFor(self))
 					IsAiming = CanAimAtTarget(self, OpportunityTarget, opportunityForceAttack);
 
 				if (!IsAiming && Info.OpportunityFire && autoTarget != null &&
 					!autoTarget.IsTraitDisabled && autoTarget.Stance >= UnitStance.Defend)
 				{
-					OpportunityTarget = autoTarget.ScanForTarget(self, false, false);
+					OpportunityTarget = autoTarget.ScanForTarget(self, false, false, ignoreOverrides: RequestedTarget.IsValidFor(self));
 					opportunityForceAttack = false;
 					opportunityTargetIsPersistentTarget = false;
 

@@ -292,13 +292,15 @@ namespace OpenRA.Mods.Common.Traits
 				--nextScanTime;
 		}
 
-		public Target ScanForTarget(Actor self, bool allowMove, bool allowTurn, bool ignoreScanInterval = false)
+		// Overrides keep returning a target already requested; scanning for other targets beside it skips them.
+		public Target ScanForTarget(Actor self, bool allowMove, bool allowTurn, bool ignoreScanInterval = false, bool ignoreOverrides = false)
 		{
 			if ((ignoreScanInterval || nextScanTime <= 0) && ActiveAttackBases.Any())
 			{
-				foreach (var oat in overrideAutoTarget)
-					if (oat.TryGetAutoTargetOverride(self, out var existingTarget))
-						return existingTarget;
+				if (!ignoreOverrides)
+					foreach (var oat in overrideAutoTarget)
+						if (oat.TryGetAutoTargetOverride(self, out var existingTarget))
+							return existingTarget;
 
 				if (!ignoreScanInterval)
 					nextScanTime = self.World.SharedRandom.Next(Info.MinimumScanTimeInterval, Info.MaximumScanTimeInterval);
