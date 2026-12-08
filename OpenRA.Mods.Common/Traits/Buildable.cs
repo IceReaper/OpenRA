@@ -11,6 +11,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Linq;
 using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
@@ -65,5 +66,25 @@ namespace OpenRA.Mods.Common.Traits
 		}
 	}
 
-	public class Buildable { }
+	public class Buildable : INotifySold
+	{
+		// A building being sold makes room for a new one as soon as the sale starts, not only once it is gone.
+		bool selling;
+
+		// How many actors of this type the player owns towards the build limit. Removed actors are still around while the
+		// tech tree learns of their removal, so only actors in the world count.
+		public static int Owned(Player owner, string name)
+		{
+			return owner.World.ActorsWithTrait<Buildable>()
+				.Count(p => p.Actor.Owner == owner && p.Actor.Info.Name == name && p.Actor.IsInWorld && !p.Actor.IsDead && !p.Trait.selling);
+		}
+
+		void INotifySold.Selling(Actor self)
+		{
+			selling = true;
+			self.Owner.PlayerActor.TraitOrDefault<TechTree>()?.Update();
+		}
+
+		void INotifySold.Sold(Actor self) { }
+	}
 }

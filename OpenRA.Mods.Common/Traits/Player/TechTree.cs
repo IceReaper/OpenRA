@@ -45,7 +45,7 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			var ownedPrerequisites = GatherOwnedPrerequisites(Owner);
 			foreach (var w in watchers)
-				w.Update(ownedPrerequisites);
+				w.Update(Owner, ownedPrerequisites);
 		}
 
 		public void Add(string key, ImmutableArray<string> prerequisites, int limit, ITechTreeElement tte)
@@ -164,9 +164,10 @@ namespace OpenRA.Mods.Common.Traits
 				return false;
 			}
 
-			public void Update(Dictionary<string, int> ownedPrerequisites)
+			public void Update(Player owner, Dictionary<string, int> ownedPrerequisites)
 			{
-				var hasReachedLimit = limit > 0 && ownedPrerequisites.TryGetValue(Key, out var count) && count >= limit;
+				// Only production queues register a limit, keyed by the actor type. Actors being sold do not count.
+				var hasReachedLimit = limit > 0 && Buildable.Owned(owner, Key) >= limit;
 
 				// The '!' annotation inverts prerequisites: "I'm buildable if this prerequisite *isn't* met"
 				var nowHasPrerequisites = !hasReachedLimit && HasPrerequisites(ownedPrerequisites);
