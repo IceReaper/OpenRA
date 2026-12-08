@@ -21,6 +21,15 @@ namespace OpenRA.Mods.Common.Warheads
 		[Desc("Damage will be applied to actors in this area. A value of zero means only targeted actor will be damaged.")]
 		public readonly WDist Spread = WDist.Zero;
 
+		// The actor which stopped the projectile takes the hit meant for the target.
+		public override void DoImpact(in Target target, WarheadArgs args)
+		{
+			if (args.Blocker != null && args.Blocker.IsInWorld && !args.Blocker.IsDead)
+				base.DoImpact(Target.FromActor(args.Blocker), args);
+			else
+				base.DoImpact(target, args);
+		}
+
 		protected override void DoImpact(WPos pos, Actor firedBy, WarheadArgs args)
 		{
 			if (Spread == WDist.Zero)
