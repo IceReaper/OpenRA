@@ -52,8 +52,7 @@ namespace OpenRA.Mods.Common.Traits
 		readonly FootprintPlaceBuildingPreviewInfo info;
 		readonly IPlaceBuildingDecorationInfo[] decorations;
 		readonly int2 topLeftScreenOffset;
-		readonly Sprite validTile, blockedTile;
-		readonly float validAlpha, blockedAlpha;
+		readonly ISpriteSequence validSequence, blockedSequence, unitBlockedSequence;
 
 		public FootprintPlaceBuildingPreviewPreview(WorldRenderer wr, ActorInfo ai, FootprintPlaceBuildingPreviewInfo info)
 		{
@@ -67,22 +66,16 @@ namespace OpenRA.Mods.Common.Traits
 
 			var tileset = world.Map.Tileset.ToLowerInvariant();
 			var sequences = world.Map.Sequences;
-			if (sequences.HasSequence("overlay", $"build-valid-{tileset}"))
-			{
-				var validSequence = sequences.GetSequence("overlay", $"build-valid-{tileset}");
-				validTile = validSequence.GetSprite(0);
-				validAlpha = validSequence.GetAlpha(0);
-			}
-			else
-			{
-				var validSequence = sequences.GetSequence("overlay", "build-valid");
-				validTile = validSequence.GetSprite(0);
-				validAlpha = validSequence.GetAlpha(0);
-			}
+			validSequence = sequences.HasSequence("overlay", $"build-valid-{tileset}")
+				? sequences.GetSequence("overlay", $"build-valid-{tileset}")
+				: sequences.GetSequence("overlay", "build-valid");
 
-			var blockedSequence = sequences.GetSequence("overlay", "build-invalid");
-			blockedTile = blockedSequence.GetSprite(0);
-			blockedAlpha = blockedSequence.GetAlpha(0);
+			blockedSequence = sequences.GetSequence("overlay", "build-invalid");
+
+			// Cells only units stand on, where placing is allowed anyway (BuildingInfo.UnitsAllowedOnPassableCells).
+			unitBlockedSequence = sequences.HasSequence("overlay", "build-unit-blocked")
+				? sequences.GetSequence("overlay", "build-unit-blocked")
+				: validSequence;
 		}
 
 		protected virtual void TickInner() { }
@@ -97,8 +90,14 @@ namespace OpenRA.Mods.Common.Traits
 				if ((c.Value & filter) == 0)
 					continue;
 
-				var tile = (c.Value & PlaceBuildingCellType.Invalid) != 0 ? blockedTile : validTile;
-				var sequenceAlpha = (c.Value & PlaceBuildingCellType.Invalid) != 0 ? blockedAlpha : validAlpha;
+				var sequence = (c.Value & PlaceBuildingCellType.Invalid) != 0 ? blockedSequence
+					: (c.Value & PlaceBuildingCellType.UnitBlocked) != 0 ? unitBlockedSequence
+					: validSequence;
+
+				// Animated tiles (a blinking blocked tile) run on real time, the preview is not part of the simulation.
+				var frame = sequence.Length > 1 && sequence.Tick > 0 ? (int)(Game.RunTime / sequence.Tick % sequence.Length) : 0;
+				var tile = sequence.GetSprite(frame);
+				var sequenceAlpha = sequence.GetAlpha(frame);
 				var pos = wr.World.Map.CenterOfCell(c.Key);
 				var offset = new WVec(0, 0, topLeftPos.Z - pos.Z);
 				var traitAlpha = (c.Value & PlaceBuildingCellType.LineBuild) != 0 ? info.LineBuildFootprintAlpha : info.FootprintAlpha;

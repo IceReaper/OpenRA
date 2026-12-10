@@ -22,7 +22,16 @@ using OpenRA.Widgets;
 namespace OpenRA.Mods.Common.Orders
 {
 	[Flags]
-	public enum PlaceBuildingCellType { None = 0, Valid = 1, Invalid = 2, LineBuild = 4 }
+	public enum PlaceBuildingCellType
+	{
+		None = 0,
+		Valid = 1,
+		Invalid = 2,
+		LineBuild = 4,
+
+		// Valid, but units stand on it. See BuildingInfo.UnitsAllowedOnPassableCells.
+		UnitBlocked = 8
+	}
 
 	[RequireExplicitImplementation]
 	public interface IPlaceBuildingPreviewGeneratorInfo : ITraitInfoInterface
@@ -297,7 +306,17 @@ namespace OpenRA.Mods.Common.Orders
 			{
 				var isCloseEnough = buildingInfo.IsCloseEnoughToBase(world, world.LocalPlayer, actorInfo, topLeft);
 				foreach (var t in buildingInfo.Tiles(topLeft))
-					footprint.Add(t, MakeCellType(isCloseEnough && world.IsCellBuildable(t, actorInfo, buildingInfo)));
+				{
+					var buildable = world.IsCellBuildable(t, actorInfo, buildingInfo);
+					var unitBlocked = !buildable && buildingInfo.AllowsUnitsAt(topLeft, t)
+						&& world.IsCellBuildable(t, actorInfo, buildingInfo, null, true);
+
+					var cellType = MakeCellType(isCloseEnough && (buildable || unitBlocked));
+					if (isCloseEnough && unitBlocked)
+						cellType |= PlaceBuildingCellType.UnitBlocked;
+
+					footprint.Add(t, cellType);
+				}
 			}
 
 			return preview?.Render(wr, topLeft, footprint) ?? [];

@@ -47,6 +47,9 @@ namespace OpenRA.Mods.Common.Traits
 
 		public readonly bool AllowInvalidPlacement = false;
 
+		[Desc("Units standing on passable footprint cells do not prevent placing the building. They stay where they are.")]
+		public readonly bool UnitsAllowedOnPassableCells = false;
+
 		[Desc("Clear smudges from underneath the building footprint.")]
 		public readonly bool RemoveSmudgesOnBuild = true;
 
@@ -97,6 +100,13 @@ namespace OpenRA.Mods.Common.Traits
 		public IEnumerable<CPos> FootprintTiles(CPos location, FootprintCellType type)
 		{
 			return Footprint.Where(kv => kv.Value == type).Select(kv => location + kv.Key);
+		}
+
+		/// <summary>Whether units on this footprint cell, placed at the given top left cell, are allowed.</summary>
+		public bool AllowsUnitsAt(CPos location, CPos cell)
+		{
+			return UnitsAllowedOnPassableCells
+				&& Footprint.TryGetValue(cell - location, out var type) && type == FootprintCellType.OccupiedPassable;
 		}
 
 		public IEnumerable<CPos> Tiles(CPos location)

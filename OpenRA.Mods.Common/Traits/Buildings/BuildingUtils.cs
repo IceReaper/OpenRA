@@ -11,12 +11,13 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using OpenRA.Traits;
 
 namespace OpenRA.Mods.Common.Traits
 {
 	public static class BuildingUtils
 	{
-		public static bool IsCellBuildable(this World world, CPos cell, ActorInfo ai, BuildingInfo bi, Actor toIgnore = null)
+		public static bool IsCellBuildable(this World world, CPos cell, ActorInfo ai, BuildingInfo bi, Actor toIgnore = null, bool ignoreUnits = false)
 		{
 			if (!world.Map.Contains(cell))
 				return false;
@@ -30,7 +31,7 @@ namespace OpenRA.Mods.Common.Traits
 				var foundActors = false;
 				foreach (var a in world.ActorMap.GetActorsAt(cell))
 				{
-					if (a == toIgnore)
+					if (a == toIgnore || (ignoreUnits && a.Info.HasTraitInfo<IMoveInfo>()))
 						continue;
 
 					// If this is potentially a replacement actor we must check *all* cell occupants
@@ -84,7 +85,7 @@ namespace OpenRA.Mods.Common.Traits
 			if (bi.AllowInvalidPlacement)
 				return true;
 
-			return bi.Tiles(cell).All(t => world.Map.Contains(t) && world.IsCellBuildable(t, ai, bi, toIgnore));
+			return bi.Tiles(cell).All(t => world.Map.Contains(t) && world.IsCellBuildable(t, ai, bi, toIgnore, bi.AllowsUnitsAt(cell, t)));
 		}
 
 		public static IEnumerable<(CPos Cell, Actor Actor)> GetLineBuildCells(World world, CPos cell, ActorInfo ai, BuildingInfo bi, Player owner)
