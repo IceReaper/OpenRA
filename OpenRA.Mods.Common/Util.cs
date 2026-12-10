@@ -196,7 +196,12 @@ namespace OpenRA.Mods.Common
 
 		public static IEnumerable<CPos> AdjacentCells(World w, in Target target)
 		{
-			var cells = target.Positions.Select(w.Map.CellContaining).Distinct();
+			// Target positions of a large building can all lie deep inside its footprint, with no free cell next to them.
+			var occupied = target.Type == TargetType.Actor
+				? target.Actor.OccupiesSpace?.OccupiedCells().Select(c => c.Cell).ToArray()
+				: null;
+
+			var cells = occupied is { Length: > 0 } ? occupied : target.Positions.Select(w.Map.CellContaining).Distinct();
 			return ExpandFootprint(cells, true);
 		}
 
