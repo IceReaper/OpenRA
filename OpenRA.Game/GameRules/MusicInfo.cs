@@ -9,6 +9,7 @@
  */
 #endregion
 
+using System.Collections.Generic;
 using OpenRA.FileSystem;
 
 namespace OpenRA.GameRules
@@ -20,6 +21,9 @@ namespace OpenRA.GameRules
 		public readonly bool Hidden;
 		public readonly float VolumeModifier = 1f;
 
+		/// <summary>Players of other factions don't get this song. Empty means every faction gets it.</summary>
+		public readonly IReadOnlySet<string> Factions = new HashSet<string>();
+
 		public int Length { get; private set; } // seconds
 		public bool Exists { get; private set; }
 
@@ -30,6 +34,9 @@ namespace OpenRA.GameRules
 			var nd = value.ToDictionary();
 			if (nd.TryGetValue("Hidden", out var yaml))
 				bool.TryParse(yaml.Value, out Hidden);
+
+			if (nd.TryGetValue("Factions", out yaml))
+				Factions = FieldLoader.GetValue<HashSet<string>>("Factions", yaml.Value);
 
 			if (nd.TryGetValue("VolumeModifier", out yaml))
 				VolumeModifier = FieldLoader.GetValue<float>("VolumeModifier", yaml.Value);

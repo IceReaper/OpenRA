@@ -48,11 +48,11 @@ namespace OpenRA.Mods.Common.Traits
 		readonly MusicPlaylistInfo info;
 		readonly World world;
 
-		readonly MusicInfo[] random;
-		readonly MusicInfo[] playlist;
+		MusicInfo[] random;
+		MusicInfo[] playlist;
 
 		public readonly bool IsMusicInstalled;
-		public readonly bool IsMusicAvailable;
+		public bool IsMusicAvailable { get; private set; }
 		public readonly bool AllowMuteBackgroundMusic;
 
 		public bool IsBackgroundMusicMuted => AllowMuteBackgroundMusic && Game.Settings.Sound.MuteBackgroundMusic;
@@ -71,14 +71,21 @@ namespace OpenRA.Mods.Common.Traits
 			if (!IsMusicInstalled)
 				return;
 
+			AllowMuteBackgroundMusic = info.AllowMuteBackgroundMusic;
+
+			// The local player isn't known yet; PostWorldLoaded narrows the playlist down to their faction.
+			SelectPlaylist(null);
+		}
+
+		void SelectPlaylist(string faction)
+		{
 			playlist = world.Map.Rules.InstalledMusic
-				.Where(a => !a.Value.Hidden)
+				.Where(a => !a.Value.Hidden && (faction == null || a.Value.Factions.Count == 0 || a.Value.Factions.Contains(faction)))
 				.Select(a => a.Value)
 				.ToArray();
 
 			random = playlist.Shuffle(Game.CosmeticRandom).ToArray();
 			IsMusicAvailable = playlist.Length > 0;
-			AllowMuteBackgroundMusic = info.AllowMuteBackgroundMusic;
 
 			if (SongExists(info.BackgroundMusic))
 			{
@@ -102,6 +109,10 @@ namespace OpenRA.Mods.Common.Traits
 		{
 			// Reset any bogus pre-existing state
 			Game.Sound.DisableWorldSounds = info.DisableWorldSounds;
+
+			// Spectators aren't bound to a faction and hear every song.
+			if (IsMusicInstalled && world.LocalPlayer != null && !world.LocalPlayer.Spectating)
+				SelectPlaylist(world.LocalPlayer.Faction.InternalName);
 
 			if (!world.IsLoadingGameSave)
 				Play();
@@ -131,7 +142,6 @@ namespace OpenRA.Mods.Common.Traits
 
 		public MusicInfo[] AvailablePlaylist()
 		{
-			// TODO: add filter options for faction-specific music
 			return playlist;
 		}
 
