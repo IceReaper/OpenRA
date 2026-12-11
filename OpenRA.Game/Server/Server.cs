@@ -1032,6 +1032,29 @@ namespace OpenRA.Server
 						break;
 					}
 
+					case "RequestGameSpeed":
+					{
+						var client = GetClient(conn);
+						var gameSpeeds = Game.ModData.GetOrCreate<GameSpeeds>();
+						if (State != ServerState.GameStarted || client == null || client.IsObserver
+							|| !gameSpeeds.Speeds.TryGetValue(o.TargetString, out var gameSpeed))
+							break;
+
+						// Clients simulate a frame only once all players' orders for it arrived, so none of them
+						// reached the frame after the latest one dispatched so far: all of them switch there.
+						var frame = Conns.Where(c => c.Validated).Max(c => c.LastOrdersFrame) + 1;
+
+						orderBuffer?.SetTimestep(gameSpeed.Timestep);
+						LobbyInfo.GlobalSettings.GameTimestep = gameSpeed.Timestep;
+
+						// Unlike chat, the requesting client doesn't echo this order locally, so it is sent back too.
+						var changed = Order.FromTargetString("GameSpeedChanged", o.TargetString, true, (uint)frame).Serialize();
+						DispatchOrdersToClients(conn, 0, changed);
+						DispatchOrdersToClient(conn, conn.PlayerIndex, 0, changed);
+
+						break;
+					}
+
 					case "GameSaveTraitData":
 					{
 						if (GameSave != null)

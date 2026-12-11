@@ -36,6 +36,9 @@ namespace OpenRA.Network
 		[FluentReference("player")]
 		const string GameUnpaused = "notification-game-unpaused";
 
+		[FluentReference("player", "speed")]
+		const string GameSpeedChanged = "notification-game-speed-changed";
+
 		public static int? KickVoteTarget { get; internal set; }
 
 		static Player FindPlayerByClient(this World world, Session.Client c)
@@ -231,6 +234,18 @@ namespace OpenRA.Network
 						orderManager.World.Paused = pause;
 						orderManager.World.PredictedPaused = pause;
 					}
+
+					break;
+				}
+
+				case "GameSpeedChanged":
+				{
+					var client = orderManager.LobbyInfo.ClientWithIndex(clientId);
+					if (world == null || client == null || !Game.ModData.GetOrCreate<GameSpeeds>().Speeds.TryGetValue(order.TargetString, out var gameSpeed))
+						break;
+
+					orderManager.ScheduleGameSpeed((int)order.ExtraData, gameSpeed);
+					TextNotificationsManager.AddSystemLine(GameSpeedChanged, "player", client.Name, "speed", FluentProvider.GetMessage(gameSpeed.Name));
 
 					break;
 				}

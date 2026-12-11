@@ -80,6 +80,12 @@ namespace OpenRA.Server
 			nextUpdate = gameTimer.ElapsedMilliseconds + Interval;
 		}
 
+		public void SetTimestep(int timestep)
+		{
+			this.timestep = timestep;
+			ticksPerInterval = Interval / timestep;
+		}
+
 		public IEnumerable<(int PlayerIndex, float TickScale)> GetTickScales()
 		{
 			var now = gameTimer.ElapsedMilliseconds;

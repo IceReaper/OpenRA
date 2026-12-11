@@ -39,14 +39,20 @@ namespace OpenRA
 
 		readonly Queue<Action<World>> frameEndActions = [];
 
-		public readonly GameSpeed GameSpeed;
+		public GameSpeed GameSpeed { get; private set; }
 
-		public readonly int Timestep;
+		public int Timestep { get; private set; }
 
 		/// <summary>The tick length of the mod's default game speed, which durations given in milliseconds refer to.</summary>
 		public readonly int DefaultTimestep;
 
 		public int ReplayTimestep;
+
+		internal void SetGameSpeed(GameSpeed gameSpeed)
+		{
+			GameSpeed = gameSpeed;
+			Timestep = gameSpeed.Timestep;
+		}
 
 		internal readonly OrderManager OrderManager;
 		public Session LobbyInfo => OrderManager.LobbyInfo;

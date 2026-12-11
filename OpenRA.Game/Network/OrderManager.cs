@@ -58,6 +58,11 @@ namespace OpenRA.Network
 		readonly List<Order> localImmediateOrders = [];
 
 		readonly List<ClientOrder> processClientOrders = [];
+
+		// Game speed changes take effect on a frame the server picked, so all clients tick at the new speed from the
+		// same frame on.
+		readonly List<(int Frame, GameSpeed GameSpeed)> pendingGameSpeeds = [];
+
 		readonly List<int> processClientsToRemove = [];
 
 		bool disposed;
@@ -231,8 +236,19 @@ namespace OpenRA.Network
 			}
 		}
 
+		public void ScheduleGameSpeed(int frame, GameSpeed gameSpeed)
+		{
+			pendingGameSpeeds.Add((frame, gameSpeed));
+		}
+
 		void ProcessOrders()
 		{
+			foreach (var pending in pendingGameSpeeds.Where(p => p.Frame <= NetFrameNumber).OrderBy(p => p.Frame).ToList())
+			{
+				World.SetGameSpeed(pending.GameSpeed);
+				pendingGameSpeeds.Remove(pending);
+			}
+
 			foreach (var (clientId, frameOrders) in pendingOrders)
 			{
 				// The IsReadyForNextFrame check above guarantees that all clients have sent a packet
